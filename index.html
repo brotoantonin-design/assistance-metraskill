@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Assistance Metraskill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1a1d23;--mute:#4b5563;--line:#e5e7eb;--act:#e3ecfb;--navy:#1e3a4f;--panel:#f8f9fb;--red:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--panel);font-family:Inter,system-ui,sans-serif;color:var(--ink);padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 8px 24px rgb(15 23 42/.06)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;letter-spacing:.06em;margin-bottom:4px}
+.brand i{display:grid;gap:4px}.brand i b{display:block;height:3px;border-radius:2px;background:currentColor}
+.brand i b:first-child{width:16px}.brand i b:last-child{width:10px}
+.org{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:24px}
+h1{font-size:18px;margin:0 0 6px}
+p{font-size:14px;color:var(--mute);margin:0 0 20px;line-height:1.5}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.pw{position:relative}
+input[type=password],input[type=text]{width:100%;height:48px;border:1px solid var(--line);border-radius:10px;padding:0 48px 0 14px;font:16px Inter,system-ui,sans-serif;color:var(--ink)}
+input:focus{outline:2px solid var(--navy);outline-offset:1px;border-color:transparent}
+.eye{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;cursor:pointer;color:var(--mute);border-radius:8px}
+.rem{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin:14px 0 20px;cursor:pointer}
+.rem input{width:18px;height:18px;accent-color:var(--navy)}
+button.go{width:100%;height:48px;border:0;border-radius:10px;background:var(--navy);color:#fff;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+button.go:disabled{opacity:.6;cursor:wait}
+.err{color:var(--red);font-size:14px;margin:12px 0 0;min-height:20px}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:14px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--navy);transition:width .2s}
+.help{font-size:12px;color:var(--mute);margin-top:18px;text-align:center}
+</style>
+</head>
+<body>
+<form class="card" id="f" autocomplete="on">
+  <div class="brand"><i><b></b><b></b></i><span>METRASKILL</span></div>
+  <div class="org">ARTS GROUP · Centre d'aide</div>
+  <h1>Accès réservé au personnel</h1>
+  <p>Entrez le mot de passe communiqué par votre responsable pour ouvrir les guides.</p>
+  <input type="text" name="username" value="assistance-metraskill" autocomplete="username" hidden>
+  <label for="pw">Mot de passe</label>
+  <div class="pw"><input id="pw" type="password" autocomplete="current-password" required autofocus><button type="button" class="eye" id="eye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <label class="rem"><input type="checkbox" id="rem" checked>Rester connecté sur cet appareil</label>
+  <button class="go" id="go">Ouvrir les guides</button>
+  <div class="bar" id="bar"><i></i></div>
+  <div class="err" id="err" role="alert"></div>
+  <div class="help">Mot de passe oublié ? Demandez-le à votre responsable.</div>
+</form>
+<script>
+(()=>{
+const SALT='e7e6efbabdbdc3c74774f9692da1f520',ITER=310000,N=3,LS='am-key';
+const hx=s=>new Uint8Array(s.match(/../g).map(h=>parseInt(h,16)));
+const $=id=>document.getElementById(id);
+const b64=u=>btoa(String.fromCharCode(...u)),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derive(pw){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:hx(SALT),iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt']);
+}
+async function getPart(i){const r=await fetch(`data/p${i}.bin`,{cache:'no-cache'});if(!r.ok)throw new Error('net');return new Uint8Array(await r.arrayBuffer())}
+async function dec(key,buf){
+  const pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12)));
+  const hl=new DataView(pt.buffer).getUint32(0),hdr=JSON.parse(new TextDecoder().decode(pt.slice(4,4+hl))),body=pt.subarray(4+hl);
+  return hdr.map(([n,o,l])=>[n,body.slice(o,o+l)]);
+}
+function setBar(v){const b=$('bar');b.style.display='block';b.firstElementChild.style.width=(v*100)+'%'}
+async function open(key){
+  const first=await getPart(0);
+  const files=await dec(key,first); // throws if wrong key
+  setBar(1/N);
+  for(let i=1;i<N;i++){files.push(...await dec(key,await getPart(i)));setBar((i+1)/N)}
+  const IMG={};let html='';
+  for(const [n,u] of files){
+    if(n==='index.html')html=new TextDecoder().decode(u);
+    else IMG[n]=URL.createObjectURL(new Blob([u],{type:n.endsWith('.png')?'image/png':'image/jpeg'}));
+  }
+  window.__IMG=IMG;
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  document.title=doc.title;
+  document.head.innerHTML=doc.head.innerHTML+'<meta name="robots" content="noindex,nofollow">';
+  document.body.innerHTML=doc.body.innerHTML;document.body.removeAttribute('style');
+  for(const s of [...document.body.querySelectorAll('script')]){const n=document.createElement('script');n.textContent=s.textContent;s.replaceWith(n)}
+}
+async function tryStored(){
+  let k;try{k=localStorage.getItem(LS)}catch(e){}
+  if(!k)return;
+  try{const key=await crypto.subtle.importKey('raw',ub64(k),{name:'AES-GCM'},true,['decrypt']);$('go').disabled=true;$('go').textContent='Ouverture…';await open(key)}
+  catch(e){try{localStorage.removeItem(LS)}catch(_){} $('go').disabled=false;$('go').textContent='Ouvrir les guides'}
+}
+$('eye').onclick=()=>{const i=$('pw');i.type=i.type==='password'?'text':'password'};
+$('f').onsubmit=async e=>{
+  e.preventDefault();$('err').textContent='';const go=$('go');go.disabled=true;go.textContent='Vérification…';
+  try{
+    if(!window.crypto||!crypto.subtle)throw new Error('crypto');
+    const remember=$('rem').checked,key=await derive($('pw').value.trim());
+    go.textContent='Ouverture…';
+    await open(key);
+    if(remember){try{localStorage.setItem(LS,b64(new Uint8Array(await crypto.subtle.exportKey('raw',key))))}catch(_){}}
+  }catch(err){
+    go.disabled=false;go.textContent='Ouvrir les guides';$('bar').style.display='none';
+    $('err').textContent=err.message==='net'?'Connexion impossible. Vérifiez le réseau et réessayez.':err.message==='crypto'?'Ce navigateur est trop ancien. Ouvrez le lien avec Chrome, Safari ou Edge à jour.':'Mot de passe incorrect.';
+    $('pw').select();
+  }
+};
+tryStored();
+})();
+</script>
+</body>
+</html>
