@@ -50,7 +50,7 @@ button.go:disabled{opacity:.6;cursor:wait}
 </form>
 <script>
 (()=>{
-const SALT='38a95506c44665e0e9ab9d93d704f5c5',ITER=310000,N=3,LS='am-key';
+const SALT='bf4d89e749d55971c7ddf2243e5e51e8',ITER=310000,N=3,LS='am-key';
 const hx=s=>new Uint8Array(s.match(/../g).map(h=>parseInt(h,16)));
 const $=id=>document.getElementById(id);
 const b64=u=>btoa(String.fromCharCode(...u)),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
