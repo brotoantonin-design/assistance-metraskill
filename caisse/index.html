@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Inventaire de caisse – FAL ATR</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#f4f6f9;color:#1f2937}
+header{position:sticky;top:0;z-index:2;background:#1f2937;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.lg{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#3c5f95,#1a2c4d);border:3px solid #2b2f36;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 auto;font-weight:800;line-height:1}
+.lg small{font-size:9px;opacity:.85}.lg b{font-size:10px}
+header h1{font-size:17px;margin:0}header p{margin:2px 0 0;font-size:12.5px;opacity:.8}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px}
+label,.lb{display:block;font-size:13px;font-weight:600;margin:0 0 5px}
+.f{margin-bottom:14px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #d6dbe3;border-radius:9px;background:#fff;color:inherit}
+textarea{min-height:72px;resize:vertical}
+.seg{display:flex;gap:8px}.seg button{flex:1;font:inherit;font-size:15px;font-weight:600;padding:12px 8px;border-radius:9px;border:1px solid #d6dbe3;background:#fff;color:inherit;cursor:pointer}
+.seg button.on{background:#1d3a6e;border-color:#1d3a6e;color:#fff}
+.jour button.on{background:#b7791f;border-color:#b7791f}.soir button.on{background:#1e4f8f;border-color:#1e4f8f}
+.go{width:100%;font:inherit;font-size:16px;font-weight:700;padding:13px;border:0;border-radius:10px;background:#1d3a6e;color:#fff;cursor:pointer}
+.go:disabled{opacity:.6}
+#msg{margin-top:12px;font-size:14px;line-height:1.45}#msg.ok{color:#166534}#msg.ko{color:#b91c1c}#msg a{color:inherit;font-weight:700}
+.warn{background:#fff7e6;border:1px solid #f3d19c;color:#7a4b00;border-radius:10px;padding:12px;font-size:14px;margin-bottom:14px}
+.foot{font-size:12px;color:#6b7280;text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<header><div class="lg"><small>FAL</small><b>ATR</b></div><div><h1 id="t">Inventaire de caisse</h1><p id="wk"></p></div></header>
+<main>
+<div class="warn" id="noForm" hidden>Ce QR code n’est pas encore relié au formulaire d’inventaire. Prévenez votre OL : un administrateur doit enregistrer le lien du formulaire sur le site de suivi puis réimprimer les fiches.</div>
+<form class="card" id="fm" autocomplete="off">
+  <div class="f"><label for="c">N° de caisse</label><input id="c" inputmode="numeric" required></div>
+  <div class="f"><span class="lb">Vacation</span><div class="seg" id="v"><button type="button" data-v="Jour">Jour</button><button type="button" data-v="Soir">Soir</button></div></div>
+  <div class="f"><span class="lb">Moment</span><div class="seg" id="m"><button type="button" data-v="Début de vacation">Début de vacation</button><button type="button" data-v="Fin de vacation">Fin de vacation</button></div></div>
+  <div class="f"><label for="s">Stamp</label><input id="s" required placeholder="Votre stamp (ou ABS si absent)"></div>
+  <div class="f"><label for="o">Observation</label><textarea id="o" placeholder="Facultatif"></textarea></div>
+  <div class="f"><label for="p">N° de perte ou de casse</label><input id="p" placeholder="Facultatif"></div>
+  <button class="go" id="ok" type="submit">Enregistrer</button>
+  <div id="msg"></div>
+</form>
+<p class="foot">Inventaire à remettre en fin de semaine à l’OL · ABS = si absent</p>
+</main>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search),c=(q.get('c')||'').trim(),f=(q.get('f')||'').trim(),e=(q.get('e')||'').split('.');
+  var ok=/^d\/(e\/)?[\w-]{10,}$/.test(f)&&e.length>=4&&e.slice(0,4).every(function(x){return /^\d+$/.test(x)});
+  var keys=['c','v','m','s','o','p'],ent={};keys.forEach(function(k,i){if(/^\d+$/.test(e[i]||''))ent[k]='entry.'+e[i]});
+  function isoWeek(d){d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var n=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-n);var y=new Date(Date.UTC(d.getUTCFullYear(),0,1));return Math.ceil(((d-y)/864e5+1)/7);}
+  document.getElementById('wk').textContent='Semaine '+isoWeek(new Date())+' · '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  var $=function(id){return document.getElementById(id)},sel={v:'',m:''};
+  $('c').value=c;if(c)$('t').textContent='Inventaire de caisse · N° '+c;
+  $('c').oninput=function(){$('t').textContent='Inventaire de caisse'+(this.value.trim()?' · N° '+this.value.trim():'')};
+  if(!ok){$('noForm').hidden=false;$('ok').disabled=true;}
+  try{var st=localStorage.getItem('fal-caisse-stamp');if(st)$('s').value=st}catch(x){}
+  ['v','m'].forEach(function(id){[].forEach.call($(id).querySelectorAll('button'),function(b){b.onclick=function(){sel[id]=b.dataset.v;[].forEach.call($(id).querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});if(id==='v'){$('v').className='seg '+(b.dataset.v==='Soir'?'soir':'jour')}}})});
+  $('fm').onsubmit=function(ev){ev.preventDefault();var msg=$('msg');
+    var r={c:$('c').value.trim().replace(/^n[°o]\s*/i,''),v:sel.v,m:sel.m,s:$('s').value.trim(),o:$('o').value.trim(),p:$('p').value.trim()};
+    if(!r.c||!r.v||!r.m||!r.s){msg.className='ko';msg.textContent='Renseignez le n° de caisse, la vacation, le moment et le stamp.';return}
+    var body=new URLSearchParams();keys.forEach(function(k){if(ent[k]&&r[k])body.append(ent[k],r[k])});
+    var base='https://docs.google.com/forms/'+f,pre=base+'/viewform?usp=pp_url&'+body.toString();
+    try{localStorage.setItem('fal-caisse-stamp',r.s)}catch(x){}
+    $('ok').disabled=true;msg.className='';msg.textContent='Envoi…';
+    fetch(base+'/formResponse',{method:'POST',mode:'no-cors',body:body}).then(function(){
+      msg.className='ok';msg.innerHTML='';msg.appendChild(document.createTextNode('✓ Relevé envoyé ('+r.v+', '+r.m.toLowerCase()+'). Vous pouvez fermer cette page. '));
+      var a=document.createElement('a');a.href=pre;a.target='_blank';a.rel='noopener';a.style.fontWeight='400';a.textContent='En cas de doute, vérifier dans le formulaire';msg.appendChild(a);
+      $('o').value='';$('p').value='';
+    }).catch(function(){
+      msg.className='ko';msg.innerHTML='';msg.appendChild(document.createTextNode('Envoi impossible (réseau ?). '));
+      var a=document.createElement('a');a.href=pre;a.target='_blank';a.rel='noopener';a.textContent='Ouvrir le formulaire pré-rempli et valider';msg.appendChild(a);
+    }).then(function(){$('ok').disabled=false});};
+})();
+</script>
+</body>
+</html>
