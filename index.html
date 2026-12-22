@@ -91,6 +91,10 @@ function addBack(){if(document.getElementById('falBack'))return;const a=document
 addBack();
 async function tryStored(){
   let k;try{k=localStorage.getItem(LS)}catch(e){}
+  // Clé transmise par le site de suivi FAL ATR (#k=...) : ouverture sans mot de passe, puis retrait de l'adresse
+  const m=location.hash.match(/[#&]k=([A-Za-z0-9+/=_-]+)/);
+  if(m){k=decodeURIComponent(m[1]).replace(/-/g,'+').replace(/_/g,'/');try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
+    try{localStorage.setItem(LS,k)}catch(_){}}
   if(!k)return;
   try{const key=await crypto.subtle.importKey('raw',ub64(k),{name:'AES-GCM'},true,['decrypt']);$('go').disabled=true;$('go').textContent='Ouverture…';await open(key)}
   catch(e){try{localStorage.removeItem(LS)}catch(_){} $('go').disabled=false;$('go').textContent='Ouvrir les guides'}
