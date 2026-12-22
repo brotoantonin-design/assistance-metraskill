@@ -81,7 +81,14 @@ async function open(key){
   document.head.innerHTML=doc.head.innerHTML+'<meta name="robots" content="noindex,nofollow">';
   document.body.innerHTML=doc.body.innerHTML;document.body.removeAttribute('style');
   for(const s of [...document.body.querySelectorAll('script')]){const n=document.createElement('script');n.textContent=s.textContent;s.replaceWith(n)}
+  addBack();
 }
+// Bouton de retour vers le site de suivi FAL ATR (ajouté le 22/12/2026)
+function addBack(){if(document.getElementById('falBack'))return;const a=document.createElement('a');a.id='falBack';
+  a.href='https://claude.ai/artifact/CtGfvjzbdg6qyM7uDXvS7p';a.target='_blank';a.rel='noopener';a.textContent='← Suivi FAL ATR';a.title='Revenir au site de suivi FAL ATR';
+  a.style.cssText='position:fixed;left:16px;bottom:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:10px;background:#fff;color:#1e3a4f;border:1px solid #e5e7eb;box-shadow:0 4px 14px rgba(15,23,42,.12);font:600 13.5px Inter,system-ui,sans-serif;text-decoration:none';
+  document.body.appendChild(a);}
+addBack();
 async function tryStored(){
   let k;try{k=localStorage.getItem(LS)}catch(e){}
   if(!k)return;
